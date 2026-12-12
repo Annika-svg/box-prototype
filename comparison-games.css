@@ -1,0 +1,23 @@
+.comparison-game {
+  position:relative;
+  height:100svh;
+  overflow:hidden;
+  background:#eee8e4;
+}
+.comparison-game canvas {cursor:default}
+.scene-accessibility {
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip-path:inset(50%)!important;
+  white-space:nowrap!important;
+  pointer-events:none!important;
+}
+.comparison-error {
+  position:absolute;
+  inset:40% 16px auto;
+  text-align:center;
+}

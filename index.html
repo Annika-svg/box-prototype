@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototyp Box</title>
+</head>
+<body>
+<main>
+  <section id="home" aria-labelledby="home-title">
+    <h1 id="home-title" tabindex="-1">Prototyp Box</h1>
+    <div class="home-actions">
+      <a href="#animation">Box-Animation</a>
+      <a href="#higher-lower">Higher or Lower</a>
+      <a href="#boxen-duell">Boxen-Duell</a>
+    </div>
+  </section>
+  <section id="studio" hidden aria-label="Box-Animation">
+    <a class="home-link" href="#">Start</a>
+    <canvas tabindex="0" aria-label="Box-Animation. Mit Pfeiltasten drehen, mit Plus und Minus zoomen."></canvas>
+    <div id="flash" aria-hidden="true"></div>
+    <section id="detail" hidden aria-live="polite"><h2></h2><p></p></section>
+    <footer>
+      <div id="status" aria-live="polite">3D-Ansicht wird geladen …</div>
+      <div id="actions">
+        <button id="tap" hidden>Box antippen</button>
+        <button id="back" hidden>Zur geöffneten Box</button>
+      </div>
+      <div id="choices" hidden aria-label="Details erkunden"></div>
+    </footer>
+  </section>
+  <section id="comparison-game" class="comparison-game" hidden aria-labelledby="comparison-title">
+    <canvas aria-hidden="true"></canvas>
+    <div class="scene-accessibility">
+      <h1 id="comparison-title" tabindex="-1"></h1>
+      <div id="comparison-round"></div>
+      <p class="comparison-feedback" role="status"></p>
+    </div>
+    <p class="comparison-error" hidden>Das 3D-Spiel braucht WebGL 2. <a href="#">Zurück zum Start</a></p>
+  </section>
+  <section id="showdown" tabindex="-1" hidden aria-label="Boxen-Duell">
+    <canvas aria-hidden="true"></canvas>
+    <div class="showdown-access"></div>
+    <p class="showdown-status" role="status"></p>
+    <p class="showdown-error" hidden>The duel could not load. <a href="#">Back to start</a></p>
+  </section>
+  <section id="game-result" hidden aria-labelledby="result-title">
+    <a class="home-link" href="#">Start</a>
+    <h1 id="result-title" tabindex="-1"></h1>
+    <p class="result-score"></p>
+    <div class="result-boxes"></div>
+    <a class="result-replay" href="#">Erneut spielen</a>
+  </section>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
