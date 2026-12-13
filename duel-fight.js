@@ -132,12 +132,12 @@ export function makeFight(lighting,motion,timing,boxModels,fighterModels,savings
   const shadowGeometry=new T.PlaneGeometry(1,1);
   shadowGeometry.rotateX(-Math.PI/2);
   const tracks=motion.tracks;
-  const [bunnyBox,berryBox]=boxModels.map(box=>box.clone(true));
+  const [bunnyBox,berryBox]=boxModels;
   const [bunny,berry]=fighterModels;
   const landing=new T.Mesh(shadowGeometry,new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:.75,depthWrite:false}));
   scene.add(bunnyBox,berryBox,bunny,berry,landing);
-  const hinged = object=>object.getObjectByName(object.name.replace(/_box$/,'_lid_hinge'));
-  const poses={camera,bunnyBox,berryBox,bunny,berry,landing,bunnyLid:hinged(bunnyBox),berryLid:hinged(berryBox)};
+  const bunnyLid=new T.Object3D(),berryLid=new T.Object3D();
+  const poses={camera,bunnyBox,berryBox,bunny,berry,landing,bunnyLid,berryLid};
   for(const name of Object.keys(tracks).filter(key=>key.includes(' · '))) {
     const flare=new T.Mesh(flareGeometry(motion.flares[name]),new T.MeshBasicMaterial({
       color:name.startsWith('Bunny')?'#ffebba':'#ffb0bd',side:T.DoubleSide,toneMapped:false
@@ -191,6 +191,9 @@ export function makeFight(lighting,motion,timing,boxModels,fighterModels,savings
         object.visible=object.scale.lengthSq()>.00001;
       }
     }
+    // Use the storyboard hinge tracks only as progress for the MORPH seals.
+    bunnyBox.open(Math.abs(bunnyLid.rotation.x)/2.8);
+    berryBox.open(Math.abs(berryLid.rotation.x)/2.8);
     skyBlend.value=T.MathUtils.smoothstep(camera.position.y,5.9,8.35);
     landing.visible=frame>=453&&frame<firstValue;
     const i=Math.floor(index);

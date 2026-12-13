@@ -5,13 +5,15 @@ import { revealScreen } from './screen-motion.js';
 
 const result = document.querySelector('#game-result');
 const home = document.querySelector('#home');
-const studio = document.querySelector('#studio');
+const player = document.querySelector('#morph-player');
+const navigation = document.querySelector('#morph-nav');
 const comparison = document.querySelector('#comparison-game');
 const duel = document.querySelector('#showdown');
 let initialized = false;
 
 function showScreen() {
   const hash = location.hash;
+  const animation = hash === '#animation' || cards.some(card=>hash==='#animation-'+card.id);
   const higher = hash === '#higher-lower';
   const showdown = hash === '#boxen-duell';
   const resultMode=/^#ergebnis-(higher|duel)$/.exec(hash)?.[1];
@@ -20,23 +22,26 @@ function showScreen() {
   result.hidden=!resultMode;
   duel.hidden = !showdown;
   comparison.hidden = !higher;
-  home.hidden = hash === '#animation' || higher || showdown || !!resultMode || !!card;
-  studio.hidden = hash !== '#animation' && !card;
-  if (!studio.hidden) {
-    const canvas=studio.querySelector('canvas');
-    canvas.inert=!!card;
-    if(!card) canvas.focus({preventScroll:true});
-    const assets=card?import('./review-assets.js').then(module=>module.loadReview(card)):null;
-    Promise.all([import('./main.js'),assets]).then(([module,model])=>{
-      if(location.hash!==hash) return;
-      module.setStudioReview(card,model,card?'#ergebnis-'+review[1]:undefined);
-      canvas.inert=false;
-      canvas.focus({preventScroll:true});
-      revealScreen(studio);
-    }).catch(() => {
-      document.querySelector('#status').textContent = 'Die Box-Animation konnte nicht geladen werden.';
-    });
-  } else if (resultMode) {
+  home.hidden = animation || higher || showdown || !!resultMode || !!card;
+  if (animation || card) {
+    const current=card || cards.find(item=>hash==='#animation-'+item.id) || cards[0];
+    const src=import.meta.env.BASE_URL+'morph/'+current.id+'.html';
+    if(player.getAttribute('src')!==src) player.src=src;
+    player.title=current.measure;
+    player.hidden=navigation.hidden=false;
+    const back=navigation.querySelector('a');
+    back.href=card?'#ergebnis-'+review[1]:'#';
+    back.textContent=card?'Zum Ergebnis':'Start';
+    const choices=navigation.querySelector('select');
+    choices.hidden=!!card;
+    choices.value=current.id;
+    choices.onchange=()=>location.hash='animation-'+choices.value;
+    initialized=true;
+    return;
+  }
+  player.hidden=navigation.hidden=true;
+  player.removeAttribute('src');
+  if (resultMode) {
     showResult(resultMode);
   } else if (showdown) {
     import('./duel.js').then(module => module.showDuel()).catch(error => {
@@ -60,7 +65,3 @@ function showScreen() {
 
 addEventListener('hashchange',showScreen);
 showScreen();
-
-
-
-

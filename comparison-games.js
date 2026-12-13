@@ -22,7 +22,7 @@ const gravity=19;
 const returnLane=4.10;
 const hiddenY=-6.7;
 const savings=box=>box.card.value+' kg CO₂e';
-const labels={home:'Start',reset:'Restart',unwrap:'Unwrap',higher:'Higher',lower:'Lower',next:'Next round'};
+const labels={home:'Start',reset:'Restart',unwrap:'Open box',higher:'Higher',lower:'Lower',next:'Next round'};
 const settle=[[0,0],[2,.10],[5,.48],[8,.57],[12,.39],[17,.54],[24,.46],[35,.50],[45,.49]];
 
 function sample(keys,frame) {
@@ -46,7 +46,7 @@ function makeGame(assets) {
   const lift=(p,height)=>4*p*(1-p)*height;
   const durations={
     select:markers['Isolate selected gift']-markers['Pick Bunny'],
-    unwrap:105-markers['Pull the ribbon'],
+    unwrap:Math.round(fps*3.4),
     known:markers['Move into the matchup']-markers['Starter revealed'],
     enter:markers['Higher or Lower']-markers['Move into the matchup']+7,
     open:markers['Simultaneous throw']-markers['Lower selected'],
@@ -98,7 +98,7 @@ function makeGame(assets) {
     if(!['open','toss','place','weigh','result','return'].includes(phase)) into.push({text:'Higher or Lower',x:width/2,y:35,fontSize:small?21:32,maxWidth:width-94,color:'#fff5e8',weight:750});
     if(description[phase]) into.push({text:description[phase],x:width/2,y:small?82:91,
       fontSize:small?15:19,color:'#fff5e8'});
-    if(phase==='wrapped') into.push({text:'Unwrap',action:'unwrap',primary:true,x:width/2,y:atBottom,minWidth:134});
+    if(phase==='wrapped') into.push({text:'Open box',action:'unwrap',primary:true,x:width/2,y:atBottom,minWidth:134});
     if(phase==='guess') {
       const anchor=screenPoint(right.root.position.clone().add(target.set(0,3.10,0)));
       const lowerY=Math.max(104,anchor.y-38);
@@ -133,7 +133,7 @@ function makeGame(assets) {
 
   function tasks() {
     const result=[['home',labels.home]];
-    if(phase==='pick') gifts.forEach((_,i)=>result.push(['gift'+i,['Coral gift','Teal gift','Amber gift'][i]]));
+    if(phase==='pick') gifts.forEach((_,i)=>result.push(['gift'+i,cards[i].measure]));
     const actions={wrapped:['unwrap'],guess:['higher','lower','reset'],result:['next','reset']};
     for(const action of actions[phase]??[]) result.push([action,action==='next'&&rounds>=3?'Zum Ergebnis':labels[action]]);
     if(phase==='place') pieces.forEach((piece,i)=>{
@@ -157,7 +157,7 @@ function makeGame(assets) {
     if(focus) board.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true});
     const messages={
       pick:'Pick a starter gift.',
-      wrapped:'Starter selected. Press Unwrap.',
+      wrapped:'Starter selected. Press Open box.',
       known:left?savings(left)+' · '+left.card.name:'',
       guess:left&&right?savings(left)+' · '+left.card.name+'. Does '+right.card.name+' save more CO₂? '+left.card.measure+' · '+right.card.measure:'' ,
       open:'Comparing the boxes.',
@@ -168,14 +168,13 @@ function makeGame(assets) {
     schedule();
   }
 
-  function setBox(box,x,{z=0,y=0,lid=0,wrapped=false,scale=1}={}) {
+  function setBox(box,x,{z=0,y=0,lid=0,scale=1,inside=false}={}) {
     box.root.visible=true;
     box.root.position.set(x,y,z);
     box.root.scale.setScalar(scale);
     box.root.rotation.y=x<=0 ? .12 : -.12;
     if(phase!=='guess') box.pivot.rotation.set(0,0,0,'YXZ');
-    box.lid.rotation.x=-lid;
-    if(box.paper) box.paper.visible=box.ribbon.visible=wrapped;
+    box.open(lid/1.32,inside);
     box.shadow.visible=y>-.55;
     box.shadow.position.set(x+.15,-.045,z+.08);
     box.shadow.material.opacity=.62*Math.max(0,1-y/3);
@@ -243,17 +242,15 @@ function makeGame(assets) {
         const x=(i-1)*2.78;
         const chosen=left===box;
         const slide=phase==='select'?ease(p):0;
-        setBox(box,chosen?lerp(x,0,slide):x+(i<gifts.indexOf(left)?-1:1)*slide*7.9,{wrapped:true,y:chosen?lift(slide,.19):0});
+        setBox(box,chosen?lerp(x,0,slide):x+(i<gifts.indexOf(left)?-1:1)*slide*7.9,{y:chosen?lift(slide,.19):0});
       });
       cameraFrame=phase==='pick'?1:markers['Pick Bunny']+f;
       world.positionBalance(hiddenY,0);
     } else if(phase==='wrapped'||phase==='unwrap'||phase==='known') {
-      const wrapped=phase!=='known';
       cameraFrame=phase==='wrapped'?48:Math.min(91,63+f);
-      setBox(left,0,{wrapped});
-      const time=phase==='unwrap'?f/fps:0;
-      left.playRibbon(time);
-      left.playPaper(time);
+      const progress=phase==='unwrap'?Math.sin(Math.PI*p):0;
+      const reveal=T.MathUtils.smoothstep(progress,.34,.86);
+      setBox(left,0,{scale:1-.44*reveal,lid:progress*1.32,inside:true});
       if(phase==='known') {cameraFrame=91;boxLabel(left);}
       world.positionBalance(hiddenY,0);
     } else if(phase==='enter'||phase==='guess') {
@@ -275,7 +272,7 @@ function makeGame(assets) {
         const [boxX,boxY,boxZ]=trackAt(id+'Box',sourceFrame);
         const [before,after,blend]=indices(sourceFrame);
         const lidPose=-lerp(motion.lid[before],motion.lid[after],blend);
-        setBox(box,boxX,{z:boxZ,y:boxY,lid:lidPose});
+        setBox(box,boxX,{z:boxZ,y:boxY,lid:lidPose/2});
         if(sourceFrame<167) return;
         const [x,y,z,roll,yaw]=trackAt(id,sourceFrame);
         const sourceLanding=motion[id][markers['Both land together']-1];
@@ -485,10 +482,6 @@ function makeGame(assets) {
   function reset() {
     rounds=score=0;
     left=right=arriving=null;
-    for(const gift of gifts) {
-      gift.playRibbon(0);
-      gift.playPaper(0);
-    }
     enter('pick');
   }
 

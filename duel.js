@@ -1,6 +1,5 @@
 import * as T from 'three';
-import { frostPumpFan } from './pump-material.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeBox, makeFigure, ready } from './morph.js';
 import { makeArenaLighting,makeArenaScene,makeFight } from './duel-fight.js';
 import { finishGame } from './game-result.js';
 import { cards } from './co2-cards.js';
@@ -14,7 +13,6 @@ const status = root.querySelector('[role="status"]');
 const fallback = root.querySelector('.showdown-error');
 const directory = import.meta.env.BASE_URL+'duel/';
 const matchups=[[0,1],[1,2],[2,0]];
-const exportedNode = (root,name)=>root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name));
 const route = '#boxen-duell';
 const ease = p=>p*p*(3-2*p);
 const unit = p=>T.MathUtils.clamp(p,0,1);
@@ -54,9 +52,7 @@ function createDuel(assets,timing,motion,fighters3d) {
   const shadowMap = new T.CanvasTexture(shadows);
   const shadowShape = new T.PlaneGeometry(3.9,3.55);
   const pool = assets.map((box,index)=>{
-    const name=cards[index].name;
-    box.traverse(object=>{if (object.isMesh) object.material.fog=false;});
-    const display = box.clone(true);
+    const display=makeBox(cards[index]);
     const local = new T.Group();
     const pivot = new T.Group();
     const initialYaw = index===0 ? .34 : -.34;
@@ -65,12 +61,6 @@ function createDuel(assets,timing,motion,fighters3d) {
     pivot.position.y=1.22;
     pivot.rotation.set(0,initialYaw,0,'YXZ');
     pivot.add(display);
-    const peek=fighters3d[index].clone(true);
-    peek.position.set(0,0,0);
-    peek.quaternion.identity();
-    peek.scale.setScalar(.71);
-    peek.visible=false;
-    pivot.add(peek);
     local.add(pivot);
     preview.add(local);
     scene.add(box);
@@ -83,9 +73,7 @@ function createDuel(assets,timing,motion,fighters3d) {
     focus.position.y = 1.22;
     focus.visible=false;
     box.add(focus);
-    return {box,local,pivot,initialYaw,focus,shadow,peek,
-      hinge:exportedNode(box,name+' lid hinge'),
-      previewHinge:exportedNode(local,name+' lid hinge')};
+    return {box,local,pivot,initialYaw,focus,shadow,display};
   });
   const commands = makeSceneControls(canvas);
   const overlay = new T.Scene();
@@ -153,7 +141,7 @@ function createDuel(assets,timing,motion,fighters3d) {
     });
     if(!fights.has(matchupIndex)) {
       const characters=pair.map(id=>fighters3d[id].clone(true));
-      fights.set(matchupIndex,makeFight(lighting,motion,timing,boxes.map(({box})=>box),characters,roster));
+      fights.set(matchupIndex,makeFight(lighting,motion,timing,roster.map(makeBox),characters,roster));
     }
     fight=fights.get(matchupIndex);
   }
@@ -261,11 +249,11 @@ function createDuel(assets,timing,motion,fighters3d) {
     syncAccess(target);
     schedule();
   }
-  function hop(box,hinge,p,height,angle) {
+  function hop(box,p,height) {
     const lift = p<4/9 ? ease(unit(p*9/4)) : 1-ease(unit((p-4/9)*9/5));
     box.position.y=lift*height;
     box.rotation.z=-lift*.026;
-    hinge.rotation.x=-lift*angle;
+
   }
   function drawSelection(p,fast) {
     for(const entry of boxes) entry.shadow.material.opacity=1-entry.box.position.y*.8;
@@ -282,6 +270,12 @@ function createDuel(assets,timing,motion,fighters3d) {
       active.position.x=0;
       active.position.z=-2.2*(1-blend);
       active.scale.setScalar(.78+.22*blend);
+      if (phase==='preview') {
+        // Keep the lifted figure below the title and above the action button.
+        const reveal=T.MathUtils.smoothstep(peekProgress,.34,.86);
+        active.scale.setScalar(1-.46*reveal);
+        active.position.y=.12*reveal;
+      }
       if (phase==='slide') {
         const direction=selected>previous?1:-1;
         const before=boxes[previous].local;
@@ -307,26 +301,24 @@ function createDuel(assets,timing,motion,fighters3d) {
     const duration=(storyboardFrames[phase]??1)*1000/timing.fps;
     const p=fast ? 1 : unit(t/duration);
     for(const entry of boxes) {
-      hop(entry.box,entry.hinge,1,.23,.14);
-      hop(entry.local,entry.previewHinge,1,.19,.12);
+      hop(entry.box,1,.23);
+      hop(entry.local,1,.19);
       entry.local.visible=false;
       entry.focus.visible=phase==='match'&&focus==='box'+boxes.indexOf(entry);
     }
-    if (phase==='hop') hop(boxes[selected].box,boxes[selected].hinge,p,.115,.072);
-    for(const entry of boxes) entry.peek.visible=false;
+    if (phase==='hop') hop(boxes[selected].box,p,.115);
+    for(const entry of boxes) {
+      if(phase!=='preview'||entry!==boxes[selected]) entry.display.open(0);
+    }
     if(phase==='preview') {
       if(peekMotion) {
         peekMotion.start??=ms;
-        const t=fast?1:unit((ms-peekMotion.start)/310);
+        const t=fast?1:unit((ms-peekMotion.start)/(peekOpen?1850:950));
         peekProgress=T.MathUtils.lerp(peekMotion.from,peekOpen?1:0,ease(t));
         if(t===1) peekMotion=null;
         else schedule();
       }
-      const {peek,previewHinge}=boxes[selected];
-      peek.visible=peekProgress>.025;
-      peek.position.y=-.53+1.12*peekProgress;
-      peek.rotation.z=0;
-      previewHinge.rotation.x=-1.24*peekProgress;
+      boxes[selected].display.open(peekProgress,true);
     }
     if (phase==='out') {
       if(!fast && p<1 && (!transitionCaptured || transitionTarget.width!==canvas.width || transitionTarget.height!==canvas.height)) {
@@ -489,25 +481,6 @@ function createDuel(assets,timing,motion,fighters3d) {
 }
 
 let pending;
-async function loadFighter(loader,card) {
-  const name=card.name;
-  if(card.id!=='heat-pump') {
-    const [box,figure]=await Promise.all([loader.loadAsync(directory+card.id+'.glb'),loader.loadAsync(directory+'fighter-'+card.id+'.glb')]);
-    return [exportedNode(box.scene,name+' box'),exportedNode(figure.scene,card.figure)];
-  }
-  const shared=import.meta.env.BASE_URL+'higher/heat-pump-';
-  const [body,lid,model]=await Promise.all(['box','lid','figure'].map(part=>loader.loadAsync(shared+part+'.glb')));
-  const box=exportedNode(body.scene,name+' box');
-  box.add(exportedNode(lid.scene,name+' lid hinge'));
-  const mesh=exportedNode(model.scene,card.figure);
-  frostPumpFan(mesh);
-  mesh.position.set(0,0,0);
-  const bounds=new T.Box3().setFromObject(mesh);
-  mesh.position.y=-bounds.min.y;
-  const figure=new T.Group();
-  figure.add(mesh);
-  return [box,figure];
-}
 async function readDuelData(file) {
   const response=await fetch(directory+file);
   if(!response.ok) throw new Error('Duel data could not load: '+file);
@@ -516,9 +489,9 @@ async function readDuelData(file) {
 export async function showDuel() {
   try {
     if(!pending) {
-      const loader=new GLTFLoader();
+      await ready;
       pending=Promise.all([
-        Promise.all(cards.map(card=>loadFighter(loader,card))),
+        cards.map(card=>[makeBox(card),makeFigure(card)]),
         readDuelData('timing.json'),
         readDuelData('motion.json')
       ]);

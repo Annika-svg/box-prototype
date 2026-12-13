@@ -1,5 +1,6 @@
+import { makeBox as morphBox, makeFigure, ready } from './morph.js';
 import * as T from 'three';
-import { frostPumpFan } from './pump-material.js';
+
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeArenaLighting,makeArenaScene } from './duel-fight.js';
 
@@ -16,9 +17,8 @@ function object(root,name) {
 
 export async function loadScaleAssets() {
   const loader=new GLTFLoader();
-  const ids=['balance','paper','ribbon',...cards.flatMap(({id})=>[
-    id+'-box',id+'-lid',id+'-figure'
-  ])];
+  await ready;
+  const ids=['balance'];
   const models=Promise.all(ids.map(async id=>[id,(await loader.loadAsync(url+id+'.glb')).scene]));
   const timing=fetch(url+'timing.json').then(response=>{
     if(!response.ok) throw new Error('Higher or Lower timing could not load');
@@ -30,29 +30,6 @@ export async function loadScaleAssets() {
   });
   const [entries,beats,motion]=await Promise.all([models,timing,performance]);
   return {models:Object.fromEntries(entries),timing:beats,motion};
-}
-
-function actionPlayer(root,label,definition,fps) {
-  const time=Array.from({length:definition.frames},(_,i)=>i/fps);
-  const tracks=[];
-  for(const [name,rows] of Object.entries(definition.tracks)) {
-    const node=object(root,name);
-    const stride=rows.length/time.length;
-    const values=(start,count)=>time.flatMap((_,i)=>rows.slice(i*stride+start,i*stride+start+count));
-    tracks.push(new T.VectorKeyframeTrack(node.uuid+'.position',time,values(0,3)));
-    tracks.push(new T.QuaternionKeyframeTrack(node.uuid+'.quaternion',time,values(3,4)));
-    tracks.push(new T.VectorKeyframeTrack(node.uuid+'.scale',time,values(7,3)));
-    for(let i=10;i<stride;i++) {
-      tracks.push(new T.NumberKeyframeTrack(node.uuid+'.morphTargetInfluences['+(i-10)+']',time,values(i,1)));
-    }
-  }
-  const mixer=new T.AnimationMixer(root);
-  const clip=new T.AnimationClip(label,-1,tracks);
-  const action=mixer.clipAction(clip).play();
-  return elapsed=>{
-    action.time=T.MathUtils.clamp(elapsed,0,clip.duration);
-    mixer.update(0);
-  };
 }
 
 function shadowTexture() {
@@ -68,7 +45,7 @@ function shadowTexture() {
   return new T.CanvasTexture(textureCanvas);
 }
 
-export function makeScaleScene(canvas,{models,timing}) {
+export function makeScaleScene(canvas,{models}) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true});
   renderer.toneMapping=T.NeutralToneMapping;
   renderer.toneMappingExposure=.97;
@@ -105,54 +82,23 @@ export function makeScaleScene(canvas,{models,timing}) {
 
   function makeBox(card) {
     const root=new T.Group();
-    const body=object(models[card.id+'-box'],card.name+' box').clone(true);
-    body.position.set(0,0,0);
-    body.quaternion.identity();
-    const lid=object(models[card.id+'-lid'],card.name+' lid hinge').clone(true);
+    const body=morphBox(card);
     const pivot=new T.Group();
     const contents=new T.Group();
     pivot.position.y=1.22;
     contents.position.y=-1.22;
-    contents.add(body,lid);
+    contents.add(body);
     pivot.add(contents);
     root.add(pivot);
     scene.add(root);
     const shadow=addShadow();
     shadow.scale.set(3.45,1,2.86);
-    return {root,pivot,lid,shadow,card};
+    return {root,pivot,open:body.open,shadow,card};
   }
-  const gifts=cards.map((card,index)=>{
-    const box=makeBox(card);
-    const paper=models.paper.clone(true);
-    const ribbon=models.ribbon.clone(true);
-    if(index!==0) {
-      const colors=index===1?['#256e6a','#f7deb8']:['#b97e26','#fff0cd'];
-      [paper,ribbon].forEach((object,i)=>object.traverse(mesh=>{
-        if(!mesh.isMesh) return;
-        const tint=material=>{
-          const clone=material.clone();
-          clone.color.set(colors[i]);
-          return clone;
-        };
-        mesh.material=Array.isArray(mesh.material)?mesh.material.map(tint):tint(mesh.material);
-      }));
-    }
-    box.root.add(paper,ribbon);
-    const playRibbon=actionPlayer(ribbon,'Ribbon pull',timing.actions['Ribbon pull'],timing.fps);
-    const playPaper=actionPlayer(paper,'Paper peel',timing.actions['Paper peel'],timing.fps);
-    return {...box,paper,ribbon,playRibbon,playPaper};
-  });
+  const gifts=cards.map(makeBox);
   const standby=cards.map(makeBox);
   const figures=cards.map(card=>{
-    const mesh=object(models[card.id+'-figure'],card.figure);
-    if(card.id==='heat-pump') frostPumpFan(mesh);
-    mesh.position.set(0,0,0);
-    mesh.quaternion.identity();
-    mesh.scale.setScalar(1);
-    const bounds=new T.Box3().setFromObject(mesh);
-    mesh.position.y-=bounds.min.y;
-    const root=new T.Group();
-    root.add(mesh);
+    const root=makeFigure(card);
     scene.add(root);
     return root;
   });

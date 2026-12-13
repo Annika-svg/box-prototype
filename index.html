@@ -15,20 +15,15 @@
       <a href="#boxen-duell">Boxen-Duell</a>
     </div>
   </section>
-  <section id="studio" hidden aria-label="Box-Animation">
-    <a class="home-link" href="#">Start</a>
-    <canvas tabindex="0" aria-label="Box-Animation. Mit Pfeiltasten drehen, mit Plus und Minus zoomen."></canvas>
-    <div id="flash" aria-hidden="true"></div>
-    <section id="detail" hidden aria-live="polite"><h2></h2><p></p></section>
-    <footer>
-      <div id="status" aria-live="polite">3D-Ansicht wird geladen …</div>
-      <div id="actions">
-        <button id="tap" hidden>Box antippen</button>
-        <button id="back" hidden>Zur geöffneten Box</button>
-      </div>
-      <div id="choices" hidden aria-label="Details erkunden"></div>
-    </footer>
-  </section>
+  <iframe id="morph-player" hidden title="Box-Animation"></iframe>
+  <nav id="morph-nav" hidden>
+    <a href="#">Start</a>
+    <select aria-label="Box auswählen">
+      <option value="bunny">Hase</option>
+      <option value="strawberry">Erdbeere</option>
+      <option value="heat-pump">Wärmepumpe</option>
+    </select>
+  </nav>
   <section id="comparison-game" class="comparison-game" hidden aria-labelledby="comparison-title">
     <canvas aria-hidden="true"></canvas>
     <div class="scene-accessibility">
