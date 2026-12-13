@@ -10,28 +10,7 @@ canvas:active{cursor:grabbing}
 button{pointer-events:auto;font:inherit;font-size:.875rem;font-weight:600;min-height:44px;padding:.42rem .85rem;border:1px solid #a78b93;border-radius:24px;background:#fbf5f2;color:inherit;cursor:pointer}
 button:hover{background:#fff}
 button:focus-visible,canvas:focus-visible{outline:3px solid #87354f;outline-offset:-3px}
-#home{height:100svh;position:relative}
-#home{display:grid;place-content:center;justify-items:center;gap:clamp(24px,5vw,42px);padding:24px;text-align:center;background:#fff;color:#122131}
-#home-title{margin:0;font:400 clamp(2.8rem,10vw,6rem)/1 Helvetica,Arial,sans-serif;letter-spacing:-.04em}
-#home-title:focus{outline:none}
-.home-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
-.home-actions a,.home-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem 1rem;border:1px solid #a78b93;border-radius:24px;color:#33252b;background:#fbf5f2;text-decoration:none;font-weight:600}
-.home-actions a:hover,.home-link:hover{background:#fff}
 a:focus-visible{outline:3px solid #87354f;outline-offset:3px}
-.home-link{position:absolute;z-index:4;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));font-size:.875rem}
-
-#home .home-actions a{color:#e7f6ff;background:#122131;border-color:#486884}
-#home .home-actions a:hover{background:#24425a;border-color:#9bddff}
-#home .home-actions a:focus-visible{outline-color:#24425a}
-
-
-#showdown {position:relative;height:100svh;overflow:hidden;background:#d9d4cf}
-#showdown canvas {cursor:default}
-.showdown-access,.showdown-status {
-  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
-  overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none
-}
-.showdown-error {position:absolute;inset:40% 16px auto;text-align:center}
 #game-result{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:14px;padding:70px 20px 34px;background:#fffaf2;color:#29221e;text-align:center}
 #game-result h1{margin:0;font:700 clamp(1.7rem,5vw,3rem)/1.07 Helvetica,Arial,sans-serif}
 .result-score{margin:0;font-size:clamp(1.25rem,3vw,2rem);font-weight:700}

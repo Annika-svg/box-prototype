@@ -1,23 +1,21 @@
 import { cards } from './co2-cards.js';
 
-const results=new Map();
-export const modes={higher:{title:'Higher or Lower',route:'#higher-lower'},duel:{title:'Boxen-Duell',route:'#boxen-duell'}};
-export const artUrl=card=>import.meta.env.BASE_URL+'higher/'+card.id+'-front.png';
+let score;
+const artUrl=card=>import.meta.env.BASE_URL+'higher/'+card.id+'-front.png';
 
-export function finishGame(mode,score) {
-  results.set(mode,score);
-  location.hash='ergebnis-'+mode;
+export function finishGame(points) {
+  score=points;
+  location.hash='ergebnis-higher';
 }
 
-export function showResult(mode) {
+export function showResult() {
   const section=document.querySelector('#game-result');
   const title=section.querySelector('h1');
-  title.textContent=modes[mode].title;
-  section.querySelector('.result-score').textContent=results.has(mode)?results.get(mode)+' von 3 richtig':'Boxen ansehen';
-  section.querySelector('.result-replay').href=modes[mode].route;
+  title.textContent='Higher or Lower';
+  section.querySelector('.result-score').textContent=score===undefined?'Boxen ansehen':score+' von 3 richtig';
   section.querySelector('.result-boxes').replaceChildren(...cards.map(card=>{
     const link=document.createElement('a');
-    link.href='#box-'+mode+'-'+card.id;
+    link.href='#box-higher-'+card.id;
     link.setAttribute('aria-label',card.measure+' ansehen und öffnen');
     const art=new Image();
     art.src=artUrl(card);

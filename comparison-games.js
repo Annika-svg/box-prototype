@@ -22,7 +22,7 @@ const gravity=19;
 const returnLane=4.10;
 const hiddenY=-6.7;
 const savings=box=>box.card.value+' kg CO₂e';
-const labels={home:'Start',reset:'Restart',unwrap:'Open box',higher:'Higher',lower:'Lower',next:'Next round'};
+const labels={reset:'Restart',unwrap:'Open box',higher:'Higher',lower:'Lower',next:'Next round'};
 const settle=[[0,0],[2,.10],[5,.48],[8,.57],[12,.39],[17,.54],[24,.46],[35,.50],[45,.49]];
 
 function sample(keys,frame) {
@@ -94,7 +94,6 @@ function makeGame(assets) {
     const description={
       pick:'Pick a starter gift'
     };
-    into.push({text:'‹',action:'home',x:32,y:34,minWidth:44,fontSize:23});
     if(!['open','toss','place','weigh','result','return'].includes(phase)) into.push({text:'Higher or Lower',x:width/2,y:35,fontSize:small?21:32,maxWidth:width-94,color:'#fff5e8',weight:750});
     if(description[phase]) into.push({text:description[phase],x:width/2,y:small?82:91,
       fontSize:small?15:19,color:'#fff5e8'});
@@ -110,7 +109,7 @@ function makeGame(assets) {
       into.push({text:correct?'Correct!':'Not quite',x:width/2,y:31,fontSize:small?20:25,color:'#fff5e8'});
       into.push({text:rounds>=3?'Zum Ergebnis':'Next round',action:'next',primary:true,x:width/2,y:atBottom,minWidth:130});
     }
-    if(phase==='guess'||phase==='result') into.push({text:'↻',action:'reset',x:width-32,y:atBottom,minWidth:44,fontSize:20});
+    if(phase!=='pick') into.push({text:'↻',action:'reset',x:width-32,y:atBottom,minWidth:44,fontSize:20});
   }
 
   function screenPoint(position) {
@@ -132,9 +131,9 @@ function makeGame(assets) {
   }
 
   function tasks() {
-    const result=[['home',labels.home]];
+    const result=phase==='pick'?[]:[['reset',labels.reset]];
     if(phase==='pick') gifts.forEach((_,i)=>result.push(['gift'+i,cards[i].measure]));
-    const actions={wrapped:['unwrap'],guess:['higher','lower','reset'],result:['next','reset']};
+    const actions={wrapped:['unwrap'],guess:['higher','lower'],result:['next']};
     for(const action of actions[phase]??[]) result.push([action,action==='next'&&rounds>=3?'Zum Ergebnis':labels[action]]);
     if(phase==='place') pieces.forEach((piece,i)=>{
       if(!piece.landed) result.push(['place'+i,'Place '+[left,right][i].card.name+' on the '+(i===0?'left':'right')+' pan']);
@@ -456,8 +455,7 @@ function makeGame(assets) {
 
   function activate(action) {
     if(section.hidden) return;
-    if(action==='home') location.hash='';
-    else if(action==='reset') reset();
+    if(action==='reset') reset();
     else if(phase==='place'&&/^place[01]$/.test(action)) releasePiece(Number(action.at(-1)),true);
     else if(phase==='pick'&&/^gift[0-2]$/.test(action)) {
       left=gifts[Number(action.at(-1))];
@@ -474,7 +472,7 @@ function makeGame(assets) {
       launchSpeed=lerp(5.3,12,ease(Math.log2(ratio)/Math.log2(87)));
       enter('open');
     } else if(phase==='result'&&action==='next') {
-      if(rounds>=3) {const finalScore=score;reset();finishGame('higher',finalScore);return;}
+      if(rounds>=3) {const finalScore=score;reset();finishGame(finalScore);return;}
       returnFrom=figures[cards.indexOf(right.card)].position.clone();
       enter('return');
     }

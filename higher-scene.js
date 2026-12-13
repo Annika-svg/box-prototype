@@ -2,12 +2,52 @@ import { makeBox as morphBox, makeFigure, ready } from './morph.js';
 import * as T from 'three';
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { makeArenaLighting,makeArenaScene } from './duel-fight.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const url=import.meta.env.BASE_URL+'higher/';
 export {cards} from './co2-cards.js';
 import {cards} from './co2-cards.js';
 const names=['Bunny','Strawberry'];
+
+function makeArenaLighting(renderer) {
+  const bg = document.createElement('canvas');
+  bg.width=8;
+  bg.height=256;
+  const ctx=bg.getContext('2d');
+  const gradient=ctx.createLinearGradient(0,0,0,256);
+  gradient.addColorStop(0,'#383334');
+  gradient.addColorStop(.28,'#544d48');
+  gradient.addColorStop(.44,'#99846f');
+  gradient.addColorStop(.58,'#e1cbb0');
+  gradient.addColorStop(.79,'#f6e5ce');
+  gradient.addColorStop(1,'#faeddd');
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,8,256);
+  const backdrop = new T.CanvasTexture(bg);
+  backdrop.colorSpace=T.SRGBColorSpace;
+  const room = new RoomEnvironment();
+  const pmrem = new T.PMREMGenerator(renderer);
+  const reflections = pmrem.fromScene(room,.06);
+  room.dispose();
+  pmrem.dispose();
+  return {backdrop,reflections:reflections.texture};
+}
+
+function makeArenaScene(lighting) {
+  const scene=new T.Scene();
+  scene.background=lighting.backdrop;
+  scene.environment=lighting.reflections;
+  scene.environmentIntensity=.53;
+  scene.add(new T.HemisphereLight('#fff3e6','#9d796c',1.18));
+  for (const [x,y,z,energy,color] of [
+    [-4,9,6,2.0,'#fff0de'],[5,6,3,.72,'#e1ebff'],[1,8,-5,2.05,'#ffe9d9'],[0,10,0,.29,'#fff6ee']
+  ]) {
+    const light=new T.DirectionalLight(color,energy);
+    light.position.set(x,y,z);
+    scene.add(light);
+  }
+  return scene;
+}
 
 function object(root,name) {
   const node=root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name));

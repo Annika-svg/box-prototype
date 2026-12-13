@@ -3,27 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prototyp Box</title>
+<title>Higher or Lower</title>
 </head>
 <body>
 <main>
-  <section id="home" aria-labelledby="home-title">
-    <h1 id="home-title" tabindex="-1">Prototyp Box</h1>
-    <div class="home-actions">
-      <a href="#animation">Box-Animation</a>
-      <a href="#higher-lower">Higher or Lower</a>
-      <a href="#boxen-duell">Boxen-Duell</a>
-    </div>
-  </section>
   <iframe id="morph-player" hidden title="Box-Animation"></iframe>
-  <nav id="morph-nav" hidden>
-    <a href="#">Start</a>
-    <select aria-label="Box auswählen">
-      <option value="bunny">Hase</option>
-      <option value="strawberry">Erdbeere</option>
-      <option value="heat-pump">Wärmepumpe</option>
-    </select>
-  </nav>
+  <nav id="morph-nav" hidden><a href="#ergebnis-higher">Zum Ergebnis</a></nav>
   <section id="comparison-game" class="comparison-game" hidden aria-labelledby="comparison-title">
     <canvas aria-hidden="true"></canvas>
     <div class="scene-accessibility">
@@ -31,33 +16,15 @@
       <div id="comparison-round"></div>
       <p class="comparison-feedback" role="status"></p>
     </div>
-    <p class="comparison-error" hidden>Das 3D-Spiel braucht WebGL 2. <a href="#">Zurück zum Start</a></p>
-  </section>
-  <section id="showdown" tabindex="-1" hidden aria-label="Boxen-Duell">
-    <canvas aria-hidden="true"></canvas>
-    <div class="showdown-access"></div>
-    <p class="showdown-status" role="status"></p>
-    <p class="showdown-error" hidden>The duel could not load. <a href="#">Back to start</a></p>
+    <p class="comparison-error" hidden>Das 3D-Spiel braucht WebGL 2. <a href="./">Erneut versuchen</a></p>
   </section>
   <section id="game-result" hidden aria-labelledby="result-title">
-    <a class="home-link" href="#">Start</a>
     <h1 id="result-title" tabindex="-1"></h1>
     <p class="result-score"></p>
     <div class="result-boxes"></div>
-    <a class="result-replay" href="#">Erneut spielen</a>
+    <a class="result-replay" href="#higher-lower">Erneut spielen</a>
   </section>
 </main>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
