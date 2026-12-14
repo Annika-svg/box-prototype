@@ -7,10 +7,12 @@ const player = document.querySelector('#morph-player');
 const navigation = document.querySelector('#morph-nav');
 const comparison = document.querySelector('#comparison-game');
 
+let comparisonGame;
 async function showScreen() {
   const card = cards.find(item => location.hash === '#box-higher-' + item.id);
   const results = location.hash === '#ergebnis-higher';
   result.hidden = !results;
+  if (!comparison.hidden && (results || card)) comparisonGame?.hideComparison();
   comparison.hidden = results || !!card;
   player.hidden = navigation.hidden = !card;
   if (card) {
@@ -23,8 +25,8 @@ async function showScreen() {
 
   if (location.hash !== '#higher-lower') history.replaceState(null, '', '#higher-lower');
   try {
-    const { showComparison } = await import('./comparison-games.js');
-    if (!comparison.hidden) await showComparison();
+    comparisonGame = await import('./comparison-games.js');
+    if (!comparison.hidden) await comparisonGame.showComparison();
   } catch (error) {
     comparison.querySelector('.comparison-error').hidden = false;
     console.error(error);

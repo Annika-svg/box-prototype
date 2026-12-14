@@ -19,21 +19,6 @@ function template({id}) {
   return templates.get(id);
 }
 
-export function makeFigure(card) {
-  const mesh=template(card).mesh.clone();
-  mesh.position.set(0,0,0);
-  mesh.rotation.set(0,0,mesh.rotation.z);
-  mesh.scale.setScalar(1);
-  const bounds=new T.Box3().setFromObject(mesh,true);
-  const size=bounds.getSize(new T.Vector3());
-  mesh.scale.setScalar(1.9/Math.max(size.x,size.y));
-  mesh.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-mesh.scale.x);
-  mesh.position.y=size.y*mesh.scale.y/2;
-  const root=new T.Group();
-  root.add(mesh);
-  return root;
-}
-
 export function makeBox(card) {
   const {project,pack,mesh}=template(card);
   const player=packaging();

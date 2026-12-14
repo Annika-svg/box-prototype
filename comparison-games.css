@@ -2,7 +2,7 @@
   position:relative;
   height:100svh;
   overflow:hidden;
-  background:#eee8e4;
+  background:#12131a;
 }
 .comparison-game canvas {cursor:default}
 .scene-accessibility {
@@ -21,3 +21,17 @@
   inset:40% 16px auto;
   text-align:center;
 }
+.scale-stage {
+  position:absolute; inset:0; opacity:0; pointer-events:none;
+  transition:opacity .42s ease;
+}
+.scale-stage.active {opacity:1;pointer-events:auto}
+.scale-outcome {
+  position:absolute; inset:0; pointer-events:none;
+  display:flex; flex-direction:column; align-items:center;
+  padding:clamp(12px,4vh,40px) 10px;
+  color:#fff; text-align:center; text-shadow:0 2px 6px #101726;
+}
+.scale-outcome strong {font-size:clamp(21px,3vw,32px)}
+.scale-outcome button {margin-top:auto;pointer-events:auto;background:#edf5ff;color:#122131}
+@media (prefers-reduced-motion:reduce) {.scale-stage {transition:none}}

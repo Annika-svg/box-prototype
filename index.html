@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Higher or Lower</title>
 </head>
 <body>
@@ -11,6 +12,10 @@
   <nav id="morph-nav" hidden><a href="#ergebnis-higher">Zum Ergebnis</a></nav>
   <section id="comparison-game" class="comparison-game" hidden aria-labelledby="comparison-title">
     <canvas aria-hidden="true"></canvas>
+    <canvas class="scale-stage" aria-hidden="true"></canvas>
+    <div class="scale-outcome" hidden>
+      <strong></strong><button type="button">Next round</button>
+    </div>
     <div class="scene-accessibility">
       <h1 id="comparison-title" tabindex="-1"></h1>
       <div id="comparison-round"></div>
